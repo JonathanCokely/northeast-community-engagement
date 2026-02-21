@@ -1,5 +1,6 @@
 import { Calendar, MapPin, Users } from 'lucide-react';
 import Link from 'next/link';
+import { PreferenceControls } from './PreferenceControls';
 
 interface EventProps {
     id: string;
@@ -12,6 +13,7 @@ interface EventProps {
     organizer: {
         name: string | null;
     };
+    preferences?: Array<{ type: string }>;
 }
 
 export function EventCard({ event }: { event: EventProps }) {
@@ -39,6 +41,11 @@ export function EventCard({ event }: { event: EventProps }) {
                         {event.category}
                     </span>
                 )}
+
+                <PreferenceControls
+                    eventId={event.id}
+                    initialPreference={event.preferences?.[0]?.type as any}
+                />
             </div>
 
             <div className="p-6 flex flex-col h-full">

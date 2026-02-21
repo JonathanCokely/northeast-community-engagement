@@ -1,18 +1,13 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import bcrypt from 'bcryptjs';
+import { registerSchema } from '@/lib/validations';
+import { ZodError } from 'zod';
 
 export async function POST(request: Request) {
     try {
         const body = await request.json();
-        const { name, email, password } = body;
-
-        if (!email || !password || !name) {
-            return NextResponse.json(
-                { error: 'Name, email, and password are required' },
-                { status: 400 }
-            );
-        }
+        const { name, email, password } = registerSchema.parse(body);
 
         const existingUser = await prisma.user.findUnique({
             where: { email }
@@ -41,6 +36,12 @@ export async function POST(request: Request) {
             { status: 201 }
         );
     } catch (error) {
+        if (error instanceof ZodError) {
+            return NextResponse.json(
+                { error: error.issues[0].message, details: error.issues },
+                { status: 400 }
+            );
+        }
         console.error('Registration error:', error);
         return NextResponse.json(
             { error: 'Failed to register user' },

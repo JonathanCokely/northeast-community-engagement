@@ -23,10 +23,11 @@ export function RegisterButton({ eventId }: { eventId: string }) {
 
             if (!res.ok) {
                 if (res.status === 401) {
+                    window.alert('Your session has expired or is invalid. Please log in again.');
                     router.push('/login');
                     return;
                 }
-                const data = await res.json();
+                const data = await res.json().catch(() => ({}));
                 throw new Error(data.error || 'Failed to register');
             }
 

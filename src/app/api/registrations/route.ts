@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { auth } from '@/auth';
+import { joinEventSchema } from '@/lib/validations';
+import { ZodError } from 'zod';
 
 export async function GET(request: Request) {
     try {
@@ -37,15 +39,18 @@ export async function POST(request: Request) {
         }
         const userId = session.user.id;
 
-        const body = await request.json();
-        const { eventId } = body;
+        // Check if user still exists in DB (could be stale session after DB reset)
+        const userExists = await prisma.user.findUnique({
+            where: { id: userId },
+            select: { id: true }
+        });
 
-        if (!eventId) {
-            return NextResponse.json(
-                { error: 'Event ID is required' },
-                { status: 400 }
-            );
+        if (!userExists) {
+            return NextResponse.json({ error: 'Session expired, please log in again' }, { status: 401 });
         }
+
+        const body = await request.json();
+        const { eventId } = joinEventSchema.parse(body);
 
         const newRegistration = await prisma.registration.create({
             data: {
@@ -57,6 +62,12 @@ export async function POST(request: Request) {
 
         return NextResponse.json(newRegistration, { status: 201 });
     } catch (error: any) {
+        if (error instanceof ZodError) {
+            return NextResponse.json(
+                { error: error.issues[0].message, details: error.issues },
+                { status: 400 }
+            );
+        }
         if (error.code === 'P2002') {
             return NextResponse.json(
                 { error: 'User is already registered for this event' },

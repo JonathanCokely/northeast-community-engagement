@@ -1,0 +1,67 @@
+'use client';
+
+import { EventCard } from '@/components/ui/EventCard';
+import { Calendar, Plus } from 'lucide-react';
+import Link from 'next/link';
+import { SearchFilters } from '@/components/events/SearchFilters';
+import { useTranslation } from '@/lib/i18n/contexts/LanguageContext';
+
+export function EventsContent({ events, session }: { events: any[], session?: any }) {
+    const { t } = useTranslation();
+
+    return (
+        <div className="py-8 pb-20 flex flex-col gap-8">
+
+            {/* Header & Actions */}
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-6 border-b border-surface-border pb-6">
+                <div>
+                    <h1 className="text-3xl font-bold text-text-primary tracking-tight mb-2">
+                        {t.eventsPage.title}
+                    </h1>
+                    <p className="text-text-secondary max-w-2xl">
+                        {t.eventsPage.subtitle}
+                    </p>
+                </div>
+
+                <div className="flex w-full md:w-auto gap-3">
+                    <Link href="/events/calendar" className="btn-outline flex-1 md:flex-none">
+                        <Calendar size={18} className="mr-2" />
+                        {t.eventsPage.calendarView}
+                    </Link>
+                    <Link href="/events/new" className="btn-primary flex-1 md:flex-none">
+                        <Plus size={18} className="mr-2" />
+                        {t.eventsPage.postEvent}
+                    </Link>
+                </div>
+            </div>
+
+            {/* Filters Bar */}
+            <SearchFilters />
+
+            {/* Events Grid */}
+            {events.length > 0 ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {events.map((event: any) => (
+                        <EventCard key={event.id} event={event} />
+                    ))}
+                </div>
+            ) : (
+                <div className="text-center py-24 bg-surface-card rounded-2xl border border-dashed border-surface-border">
+                    <div className="w-16 h-16 bg-brand-50 text-brand-500 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <Calendar size={32} />
+                    </div>
+                    <h3 className="text-xl font-bold text-text-primary mb-2">
+                        {t.eventsPage.noEvents}
+                    </h3>
+                    <p className="text-text-secondary max-w-md mx-auto mb-6">
+                        {t.eventsPage.noEventsDesc}
+                    </p>
+                    <Link href="/events/new" className="btn-primary">
+                        {t.eventsPage.createBtn}
+                    </Link>
+                </div>
+            )}
+
+        </div>
+    );
+}
