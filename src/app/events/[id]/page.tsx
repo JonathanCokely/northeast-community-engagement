@@ -1,5 +1,6 @@
 import { Calendar, MapPin, Users, Share2, Heart, ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
+import { RegisterButton } from '@/components/ui/RegisterButton';
 
 async function getEvent(id: string) {
     try {
@@ -131,9 +132,7 @@ export default async function EventDetailPage({ params }: { params: { id: string
 
                         </div>
 
-                        <button className="btn-primary w-full py-4 text-lg">
-                            Reserve Your Spot
-                        </button>
+                        <RegisterButton eventId={event.id} />
 
                         <div className="flex gap-4">
                             <button className="btn-outline flex-1 flex items-center justify-center gap-2">

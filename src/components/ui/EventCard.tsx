@@ -5,11 +5,11 @@ interface EventProps {
     id: string;
     title: string;
     description: string;
-    date: string;
+    date: Date | string;
     location: string;
-    category?: string;
+    category?: string | null;
     organizer: {
-        name: string;
+        name: string | null;
     };
 }
 
@@ -50,7 +50,7 @@ export function EventCard({ event }: { event: EventProps }) {
 
                     <div className="flex items-center text-sm text-text-secondary">
                         <Users size={16} className="text-brand-500 mr-2 shrink-0" />
-                        <span className="truncate">By {event.organizer.name}</span>
+                        <span className="truncate">By {event.organizer?.name || 'Community Member'}</span>
                     </div>
                 </div>
 

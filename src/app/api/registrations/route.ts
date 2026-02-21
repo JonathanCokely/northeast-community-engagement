@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { auth } from '@/auth';
 
 export async function GET(request: Request) {
     try {
@@ -30,12 +31,18 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
     try {
-        const body = await request.json();
-        const { userId, eventId } = body;
+        const session = await auth();
+        if (!session?.user?.id) {
+            return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+        }
+        const userId = session.user.id;
 
-        if (!userId || !eventId) {
+        const body = await request.json();
+        const { eventId } = body;
+
+        if (!eventId) {
             return NextResponse.json(
-                { error: 'User ID and Event ID are required' },
+                { error: 'Event ID is required' },
                 { status: 400 }
             );
         }

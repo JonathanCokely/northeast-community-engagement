@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { auth } from '@/auth';
 
 export async function GET() {
     try {
@@ -20,28 +21,21 @@ export async function GET() {
 
 export async function POST(request: Request) {
     try {
-        const body = await request.json();
-        const { title, description, date, location, imageUrl, category, organizerId } = body;
+        const session = await auth();
+        if (!session?.user?.id) {
+            return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+        }
+        const organizerId = session.user.id;
 
-        if (!title || !description || !date || !location || !organizerId) {
+        const body = await request.json();
+        const { title, description, date, location, imageUrl, category } = body;
+
+        if (!title || !description || !date || !location) {
             return NextResponse.json(
                 { error: 'Missing required fields' },
                 { status: 400 }
             );
         }
-
-        // MVP Fix: Ensure the mock user exists in the database
-        // In a real app with Auth, this wouldn't be necessary as the user would already exist.
-        await prisma.user.upsert({
-            where: { id: organizerId },
-            update: {},
-            create: {
-                id: organizerId,
-                name: 'Community Organizer',
-                email: 'organizer@example.com',
-                role: 'ADMIN',
-            },
-        });
 
         const newEvent = await prisma.event.create({
             data: {

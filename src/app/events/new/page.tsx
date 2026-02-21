@@ -22,7 +22,6 @@ export default function CreateEventPage() {
             date: `${formData.get('date')}T${formData.get('time')}:00Z`,
             location: formData.get('location'),
             category: formData.get('category'),
-            organizerId: 'user_mock_123', // Static for now until Auth is built
             imageUrl: formData.get('imageUrl') || null,
         };
 

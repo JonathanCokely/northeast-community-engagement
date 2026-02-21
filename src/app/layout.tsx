@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import Link from "next/link";
-import { Calendar, Home, MapPin, Users } from "lucide-react";
+import { Calendar, Home, MapPin, Users, LogOut, User as UserIcon } from "lucide-react";
+import { auth, signOut } from "@/auth";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 
@@ -12,11 +13,13 @@ export const metadata: Metadata = {
   keywords: "community, volunteer, events, neighborhood, engagement",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const session = await auth();
+
   return (
     <html lang="en" className={inter.variable}>
       <body className="flex flex-col min-h-screen">
@@ -46,9 +49,27 @@ export default function RootLayout({
                   Map View
                 </Link>
                 <div className="h-6 w-px bg-surface-border"></div>
-                <button className="btn-primary">
-                  Sign In
-                </button>
+
+                {session ? (
+                  <div className="flex items-center gap-4">
+                    <Link href="/dashboard" className="text-brand-700 font-bold hover:text-brand-800 transition-colors flex items-center gap-2">
+                      <UserIcon size={18} />
+                      {session.user?.name || 'Profile'}
+                    </Link>
+                    <form action={async () => {
+                      "use server";
+                      await signOut({ redirectTo: "/" });
+                    }}>
+                      <button type="submit" className="text-text-secondary hover:text-red-500 transition-colors font-medium">
+                        Log Out
+                      </button>
+                    </form>
+                  </div>
+                ) : (
+                  <Link href="/login" className="btn-primary">
+                    Sign In
+                  </Link>
+                )}
               </div>
 
               {/* Mobile Menu Button - Placeholder */}
