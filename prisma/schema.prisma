@@ -35,6 +35,8 @@ model Event {
   location      String
   imageUrl      String?
   category      String?
+  latitude      Float?
+  longitude     Float?
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @updatedAt
   organizerId   String

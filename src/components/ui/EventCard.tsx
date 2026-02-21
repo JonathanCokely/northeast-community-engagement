@@ -8,6 +8,7 @@ interface EventProps {
     date: Date | string;
     location: string;
     category?: string | null;
+    imageUrl?: string | null;
     organizer: {
         name: string | null;
     };
@@ -17,17 +18,30 @@ export function EventCard({ event }: { event: EventProps }) {
     const eventDate = new Date(event.date);
 
     return (
-        <div className="card group hover:-translate-y-1 transition-transform duration-300">
+        <div className="card group hover:-translate-y-1 transition-transform duration-300 overflow-hidden">
+            {/* Image Header */}
+            <div className="h-48 overflow-hidden relative bg-brand-50 flex items-center justify-center">
+                {event.imageUrl ? (
+                    <img
+                        src={event.imageUrl}
+                        alt={event.title}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                    />
+                ) : (
+                    <div className="flex flex-col items-center gap-2 text-brand-200">
+                        <Calendar size={48} />
+                        <div className="absolute inset-0 bg-gradient-to-br from-brand-400/10 to-brand-600/10"></div>
+                    </div>
+                )}
 
-            {/* Card Header Pattern */}
-            <div className="h-2 bg-gradient-to-r from-brand-400 to-brand-600"></div>
-
-            <div className="p-6 flex flex-col h-full">
                 {event.category && (
-                    <span className="inline-block px-3 py-1 rounded-full bg-brand-50 text-brand-700 text-xs font-semibold tracking-wide uppercase mb-4 self-start">
+                    <span className="absolute top-4 left-4 inline-block px-3 py-1 rounded-full bg-white/90 backdrop-blur-md text-brand-700 text-xs font-semibold tracking-wide uppercase shadow-sm z-10">
                         {event.category}
                     </span>
                 )}
+            </div>
+
+            <div className="p-6 flex flex-col h-full">
 
                 <h3 className="text-xl font-bold text-text-primary mb-2 line-clamp-2 group-hover:text-brand-600 transition-colors">
                     {event.title}

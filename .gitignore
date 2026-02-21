@@ -46,3 +46,7 @@ next-env.d.ts
 *.db
 *.db-journal
 dev.db
+
+# uploads
+/public/uploads/*
+!/public/uploads/.gitkeep

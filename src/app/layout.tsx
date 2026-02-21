@@ -11,6 +11,11 @@ export const metadata: Metadata = {
   title: "Northeast Community Engagement",
   description: "Discover and participate in local volunteer events in the Northeast neighborhood.",
   keywords: "community, volunteer, events, neighborhood, engagement",
+  manifest: "/manifest.json",
+};
+
+export const viewport = {
+  themeColor: "#4f46e5",
 };
 
 export default async function RootLayout({

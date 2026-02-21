@@ -1,25 +1,44 @@
 import { EventCard } from '@/components/ui/EventCard';
-import { Calendar, Filter, Plus, Search } from 'lucide-react';
+import { Calendar, Plus } from 'lucide-react';
 import Link from 'next/link';
+import { SearchFilters } from '@/components/events/SearchFilters';
+import prisma from '@/lib/prisma';
 
-// Helper function to fetch events from our API
-async function getEvents() {
-    // Using absolute URL for server-side fetch during build/dev
-    const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000'}/api/events`, {
-        cache: 'no-store' // Keep it dynamic for now
-    });
-
-    if (!res.ok) {
-        // Return empty array on error so UI doesn't crash completely
-        console.error('Failed to fetch events');
-        return [];
+// Helper function to get events directly from the database
+async function getEvents(searchParams: { search?: string; category?: string }) {
+    const filter: any = {};
+    if (searchParams.search) {
+        filter.OR = [
+            { title: { contains: searchParams.search } },
+            { description: { contains: searchParams.search } },
+            { location: { contains: searchParams.search } },
+        ];
+    }
+    if (searchParams.category && searchParams.category !== 'All Categories') {
+        filter.category = searchParams.category;
     }
 
-    return res.json();
+    try {
+        return await prisma.event.findMany({
+            where: filter,
+            orderBy: { date: 'asc' },
+            include: {
+                organizer: { select: { name: true, email: true } },
+            },
+        });
+    } catch (error) {
+        console.error('Failed to fetch events:', error);
+        return [];
+    }
 }
 
-export default async function EventsPage() {
-    const events = await getEvents();
+export default async function EventsPage({
+    searchParams,
+}: {
+    searchParams: Promise<{ search?: string; category?: string }>;
+}) {
+    const resolvedParams = await searchParams;
+    const events = await getEvents(resolvedParams);
 
     return (
         <div className="py-8 pb-20 flex flex-col gap-8">
@@ -46,31 +65,7 @@ export default async function EventsPage() {
             </div>
 
             {/* Filters Bar */}
-            <div className="flex flex-col sm:flex-row gap-4">
-                <div className="relative flex-1">
-                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-text-tertiary">
-                        <Search size={18} />
-                    </div>
-                    <input
-                        type="text"
-                        placeholder="Search events by keyword or location..."
-                        className="input-field pl-10 h-12"
-                    />
-                </div>
-
-                <button className="btn-outline h-12 px-4 flex items-center gap-2 whitespace-nowrap bg-white">
-                    <Filter size={18} />
-                    Filters
-                </button>
-
-                <select className="input-field h-12 w-full sm:w-48 bg-white cursor-pointer appearance-none">
-                    <option>All Categories</option>
-                    <option>Environment</option>
-                    <option>Community</option>
-                    <option>Education</option>
-                    <option>Health</option>
-                </select>
-            </div>
+            <SearchFilters />
 
             {/* Events Grid */}
             {events.length > 0 ? (

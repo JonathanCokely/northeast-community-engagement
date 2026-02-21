@@ -2,22 +2,25 @@ import { Calendar, MapPin, Users, Share2, Heart, ArrowLeft } from 'lucide-react'
 import Link from 'next/link';
 import { RegisterButton } from '@/components/ui/RegisterButton';
 
+import prisma from '@/lib/prisma';
+
 async function getEvent(id: string) {
     try {
-        // Fetch specific event using the API route since we already have the endpoint
-        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000'}/api/events`, {
-            cache: 'no-store'
+        return await prisma.event.findUnique({
+            where: { id },
+            include: {
+                organizer: { select: { name: true, email: true } },
+            },
         });
-        if (!res.ok) return null;
-        const allEvents = await res.json();
-        return allEvents.find((e: any) => e.id === id) || null;
     } catch (e) {
+        console.error('Failed to fetch event:', e);
         return null;
     }
 }
 
-export default async function EventDetailPage({ params }: { params: { id: string } }) {
-    const event = await getEvent(params.id);
+export default async function EventDetailPage({ params }: { params: Promise<{ id: string }> }) {
+    const { id } = await params;
+    const event = await getEvent(id);
 
     if (!event) {
         return (
@@ -44,13 +47,21 @@ export default async function EventDetailPage({ params }: { params: { id: string
 
             <div className="bg-surface-card rounded-3xl border border-surface-border overflow-hidden shadow-sm">
 
-                {/* Placeholder Image Header */}
+                {/* Image Header */}
                 <div className="h-64 md:h-80 bg-brand-100 flex items-center justify-center relative overflow-hidden">
+                    {event.imageUrl ? (
+                        <img
+                            src={event.imageUrl}
+                            alt={event.title}
+                            className="absolute inset-0 w-full h-full object-cover"
+                        />
+                    ) : (
+                        <Calendar size={64} className="text-brand-300 opacity-50" />
+                    )}
                     <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent z-10 hidden md:block"></div>
-                    <Calendar size={64} className="text-brand-300 opacity-50" />
                     <div className="absolute bottom-6 left-6 z-20 hidden md:block">
                         {event.category && (
-                            <span className="inline-block px-3 py-1 rounded-full bg-brand-500 text-white text-sm font-semibold tracking-wide uppercase mb-3">
+                            <span className="inline-block px-3 py-1 rounded-full bg-brand-500 text-white text-sm font-semibold tracking-wide uppercase mb-3 text-center">
                                 {event.category}
                             </span>
                         )}
@@ -79,10 +90,10 @@ export default async function EventDetailPage({ params }: { params: { id: string
                         <h2 className="text-xl font-bold text-text-primary mb-4 border-b border-surface-border pb-2">Organizer</h2>
                         <div className="flex items-center gap-4 bg-surface-bg p-4 rounded-xl border border-surface-border">
                             <div className="w-12 h-12 bg-brand-100 rounded-full flex items-center justify-center text-brand-600 font-bold text-lg">
-                                {event.organizer.name.charAt(0)}
+                                {event.organizer.name?.charAt(0) || 'U'}
                             </div>
                             <div>
-                                <p className="font-bold text-text-primary">{event.organizer.name}</p>
+                                <p className="font-bold text-text-primary">{event.organizer.name || 'Anonymous'}</p>
                                 <p className="text-sm text-text-secondary">Community Organizer</p>
                             </div>
                             <button className="btn-outline ml-auto text-sm px-4 py-2">Contact</button>

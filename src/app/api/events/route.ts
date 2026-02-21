@@ -2,9 +2,28 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { auth } from '@/auth';
 
-export async function GET() {
+export async function GET(request: Request) {
     try {
+        const { searchParams } = new URL(request.url);
+        const search = searchParams.get('search');
+        const category = searchParams.get('category');
+
+        const filter: any = {};
+
+        if (search) {
+            filter.OR = [
+                { title: { contains: search } },
+                { description: { contains: search } },
+                { location: { contains: search } },
+            ];
+        }
+
+        if (category && category !== 'All Categories') {
+            filter.category = category;
+        }
+
         const events = await prisma.event.findMany({
+            where: filter,
             orderBy: { date: 'asc' },
             include: {
                 organizer: { select: { name: true, email: true } },

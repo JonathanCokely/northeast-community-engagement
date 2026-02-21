@@ -9,6 +9,20 @@ export default function CreateEventPage() {
     const router = useRouter();
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [error, setError] = useState('');
+    const [imageFile, setImageFile] = useState<File | null>(null);
+    const [imagePreview, setImagePreview] = useState<string | null>(null);
+
+    const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (file) {
+            setImageFile(file);
+            const reader = new FileReader();
+            reader.onloadend = () => {
+                setImagePreview(reader.result as string);
+            };
+            reader.readAsDataURL(file);
+        }
+    };
 
     const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
@@ -16,13 +30,39 @@ export default function CreateEventPage() {
         setError('');
 
         const formData = new FormData(e.currentTarget);
+        let uploadedImageUrl = null;
+
+        // 1. Upload the image if one is selected
+        if (imageFile) {
+            try {
+                const uploadData = new FormData();
+                uploadData.append('file', imageFile);
+                const uploadRes = await fetch('/api/upload', {
+                    method: 'POST',
+                    body: uploadData,
+                });
+
+                if (!uploadRes.ok) {
+                    const errorData = await uploadRes.json();
+                    throw new Error(errorData.error || 'Failed to upload image');
+                }
+
+                const uploadResult = await uploadRes.json();
+                uploadedImageUrl = uploadResult.url;
+            } catch (err: any) {
+                setError(err.message);
+                setIsSubmitting(false);
+                return;
+            }
+        }
+
         const data = {
             title: formData.get('title'),
             description: formData.get('description'),
             date: `${formData.get('date')}T${formData.get('time')}:00Z`,
             location: formData.get('location'),
             category: formData.get('category'),
-            imageUrl: formData.get('imageUrl') || null,
+            imageUrl: uploadedImageUrl,
         };
 
         try {
@@ -154,17 +194,35 @@ export default function CreateEventPage() {
                             </select>
                         </div>
 
-                        <div>
-                            <label htmlFor="imageUrl" className="label-text flex items-center gap-2">
-                                <ImageIcon size={16} /> Cover Image URL
+                        <div className="md:col-span-2">
+                            <label htmlFor="image" className="label-text flex items-center gap-2">
+                                <ImageIcon size={16} /> Cover Image
                             </label>
-                            <input
-                                type="url"
-                                id="imageUrl"
-                                name="imageUrl"
-                                placeholder="https://example.com/image.jpg"
-                                className="input-field shadow-sm"
-                            />
+                            <div className="mt-2 flex items-center gap-4">
+                                <div className="flex-1">
+                                    <input
+                                        type="file"
+                                        id="image"
+                                        name="image"
+                                        accept="image/*"
+                                        onChange={handleImageChange}
+                                        className="hidden"
+                                    />
+                                    <label
+                                        htmlFor="image"
+                                        className="flex items-center justify-center gap-2 w-full h-32 border-2 border-dashed border-surface-border rounded-2xl cursor-pointer hover:border-brand-300 hover:bg-brand-50 transition-all text-text-tertiary"
+                                    >
+                                        <ImageIcon size={24} />
+                                        <span>{imageFile ? imageFile.name : 'Click to upload event photo'}</span>
+                                    </label>
+                                </div>
+
+                                {imagePreview && (
+                                    <div className="w-32 h-32 rounded-2xl overflow-hidden border border-surface-border shrink-0">
+                                        <img src={imagePreview} alt="Preview" className="w-full h-full object-cover" />
+                                    </div>
+                                )}
+                            </div>
                         </div>
 
                     </div>
